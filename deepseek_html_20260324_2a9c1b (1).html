@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Live Schedule ⚡ | Flappy Bird 🐦</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  color: white;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* 🌧️ Smooth Rain Effect */
+.rain {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.drop {
+  position: absolute;
+  width: 2px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 0 0 2px 2px;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  0% { transform: translateY(-20vh); }
+  100% { transform: translateY(110vh); }
+}
+
+/* ⚡ Lightning Flash */
+.lightning {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,200,0.8) 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 999;
+  transition: opacity 0.05s ease;
+}
+
+/* Tab Navigation */
+.tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 12px 24px;
+  border-radius: 40px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  letter-spacing: 0.5px;
+}
+
+.tab-btn:hover {
+  background: rgba(76, 175, 80, 0.6);
+  transform: translateY(-2px);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #4CAF50, #2196F3);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+}
+
+/* Tab Content */
+.tab-content {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Main Layout */
+.main-layout {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 20px auto;
+  padding: 0 20px;
+  flex-wrap: wrap;
+}
+
+/* Schedule Container */
+.container {
+  flex: 2;
+  min-width: 280px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Notes Section */
+.notes-section {
+  flex: 1;
+  min-width: 280px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+  max-height: calc(100vh - 40px);
+}
+
+/* Game Container */
+.game-container {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.game-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  max-width: 100%;
+  height: auto;
+  width: 350px;
+  height: 525px;
+  background: #1a4a5a;
+}
+
+/* Skin Selector - For your 6 faces */
+.skin-selector {
+  margin-top: 15px;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.skin-selector h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+  opacity: 0.9;
+}
+
+.skin-grid {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.skin-option {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 3px solid transparent;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.skin-option:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+}
+
+.skin-option.active {
+  border-color: #FFD700;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+  transform: scale(1.08);
+}
+
+/* Fallback for missing images */
+.skin-option::after {
+  content: "?";
+  font-size: 24px;
+  opacity: 0.5;
+  display: none;
+}
+
+.skin-option[data-skin="face1"] { background-image: url('face1.png'); }
+.skin-option[data-skin="face2"] { background-image: url('face2.png'); }
+.skin-option[data-skin="face3"] { background-image: url('face3.png'); }
+.skin-option[data-skin="face4"] { background-image: url('face4.png'); }
+.skin-option[data-skin="face5"] { background-image: url('face5.png'); }
+.skin-option[data-skin="face6"] { background-image: url('face6.png'); }
+
+.game-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 350px;
+}
+
+.score-card {
+  background: rgba(0, 0, 0, 0.6);
+  padding: 8px 15px;
+  border-radius: 40px;
+  text-align: center;
+  flex: 1;
+}
+
+.score-card h3 {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-bottom: 3px;
+}
+
+.score-card .score-value {
+  font-size: 24px;
+  font-weight: bold;
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.game-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.game-btn {
+  background: rgba(76, 175, 80, 0.9);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 40px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 12px;
+}
+
+.game-btn:hover {
+  transform: scale(1.05);
+  background: rgba(76, 175, 80, 1);
+}
+
+.leaderboard {
+  margin-top: 15px;
+  width: 100%;
+  max-width: 350px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.leaderboard h3 {
+  text-align: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leaderboard-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.leaderboard-item .rank {
+  font-weight: bold;
+  color: #ffd700;
+}
+
+.leaderboard-item .player {
+  font-weight: 600;
+}
+
+.leaderboard-item .highscore {
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* Schedule Styles */
+h1 {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #fff, #a8c0ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.user-select {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-btn {
+  background: rgba(255, 68, 68, 0.9);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-bottom: 15px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 40px;
+}
+
+.legend-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.legend-color.green { background: #4CAF50; }
+.legend-color.blue { background: #2196F3; }
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 12px 8px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+th {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+td {
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+td:hover {
+  transform: scale(0.98);
+  filter: brightness(1.1);
+}
+
+.green {
+  background: linear-gradient(135deg, #4CAF50, #45a049);
+}
+
+.blue {
+  background: linear-gradient(135deg, #2196F3, #1976D2);
+}
+
+.status {
+  text-align: center;
+  font-size: 12px;
+  margin-top: 15px;
+  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  background: #4CAF50;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+/* Notes Styles */
+.notes-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.notes-header h2 {
+  font-size: 1.3rem;
+}
+
+.note-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.notes-textarea {
+  width: 100%;
+  min-height: 300px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  padding: 15px;
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.notes-textarea:focus {
+  outline: none;
+  border-color: rgba(76, 175, 80, 0.5);
+}
+
+.notes-info {
+  margin-top: 12px;
+  font-size: 11px;
+  opacity: 0.6;
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (max-width: 768px) {
+  .main-layout {
+    flex-direction: column;
+  }
+  
+  canvas {
+    width: 300px;
+    height: 450px;
+  }
+  
+  .game-container {
+    max-width: 100%;
+  }
+  
+  .skin-option {
+    width: 48px;
+    height: 48px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="rain" id="rain"></div>
+<div class="lightning" id="lightning"></div>
+
+<!-- Tab Navigation -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="schedule">📅 Schedule & Notes</button>
+  <button class="tab-btn" data-tab="game">🐦 Flappy Bird Challenge</button>
+</div>
+
+<div class="main-layout">
+  <!-- Schedule Tab -->
+  <div id="schedule-tab" class="tab-content active" style="width: 100%; display: flex; gap: 20px; flex-wrap: wrap;">
+    <div class="container">
+      <h1>⚡ Live Schedule 🌧️</h1>
+      
+      <div class="legend">
+        <span><div class="legend-color green"></div> Pablo</span>
+        <span><div class="legend-color blue"></div> Arturo</span>
+      </div>
+      
+      <div class="controls">
+        <select id="user" class="user-select">
+          <option value="green">🎨 Pablo (Green)</option>
+          <option value="blue">🎨 Arturo (Blue)</option>
+        </select>
+        <button id="resetBtn" class="reset-btn">🗑️ Reset All Slots</button>
+      </div>
+      
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="status">
+        <div class="status-dot"></div>
+        <span>Live syncing • Last click wins</span>
+      </div>
+    </div>
+
+    <div class="notes-section">
+      <div class="notes-header">
+        <h2>📝 Notes</h2>
+        <div class="notes-actions">
+          <button id="saveNotesBtn" class="note-btn">💾 Save</button>
+          <button id="clearNotesBtn" class="note-btn">🗑️ Clear</button>
+        </div>
+      </div>
+      <textarea id="notesTextarea" class="notes-textarea" placeholder="Write your notes here..."></textarea>
+      <div class="notes-info">
+        <div class="notes-status">
+          <div class="notes-dot" style="width:6px;height:6px;background:#4CAF50;border-radius:50%;display:inline-block;"></div>
+          <span id="notesStatus">Live syncing</span>
+        </div>
+        <span id="charCount">0 characters</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Tab -->
+  <div id="game-tab" class="tab-content" style="width: 100%; display: flex; justify-content: center;">
+    <div class="game-container">
+      <div class="game-wrapper">
+        <canvas id="gameCanvas" width="350" height="525"></canvas>
+        
+        <!-- Skin Selector - 6 Faces -->
+        <div class="skin-selector">
+          <h3>🎨 Choose Your Character</h3>
+          <div class="skin-grid" id="skinGrid">
+            <div class="skin-option" data-skin="face1" title="Face 1"></div>
+            <div class="skin-option" data-skin="face2" title="Face 2"></div>
+            <div class="skin-option" data-skin="face3" title="Face 3"></div>
+            <div class="skin-option" data-skin="face4" title="Face 4"></div>
+            <div class="skin-option" data-skin="face5" title="Face 5"></div>
+            <div class="skin-option" data-skin="face6" title="Face 6"></div>
+          </div>
+        </div>
+        
+        <div class="game-info">
+          <div class="score-card">
+            <h3>Current Score</h3>
+            <div class="score-value" id="currentScore">0</div>
+          </div>
+          <div class="score-card">
+            <h3>🏆 Your Best</h3>
+            <div class="score-value" id="personalBest">0</div>
+          </div>
+          <div class="game-controls">
+            <button class="game-btn" id="startGameBtn">🔄 Start</button>
+          </div>
+        </div>
+        
+        <div class="leaderboard">
+          <h3>🏆 LEADERBOARD 🏆</h3>
+          <div class="leaderboard-list" id="leaderboardList">
+            <div class="leaderboard-item">Loading scores...</div>
+          </div>
+        </div>
+        
+        <div class="status" style="margin-top: 12px;">
+          <div class="status-dot"></div>
+          <span>Click or SPACE to fly • Fast Mode!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyBBtZUgk6-x5msFPJ2YpmYEdmbpXMz99p4",
+  authDomain: "parturo.firebaseapp.com",
+  projectId: "parturo",
+  storageBucket: "parturo.firebasestorage.app",
+  messagingSenderId: "495949778030",
+  appId: "1:495949778030:web:82d50c36448015ba5b6a7f"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const docRef = doc(db, "schedule", "shared");
+const scoresRef = doc(db, "flappybird", "leaderboard");
+
+// Tab switching
+const tabs = document.querySelectorAll('.tab-btn');
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    const tabName = tab.dataset.tab;
+    document.querySelectorAll('.tab-content').forEach(content => {
+      content.classList.remove('active');
+      content.style.display = 'none';
+    });
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const activeContent = document.getElementById(`${tabName}-tab`);
+    activeContent.classList.add('active');
+    activeContent.style.display = 'flex';
+  });
+});
+
+// Schedule State
+let state = {};
+let notes = "";
+let currentUser = localStorage.getItem("user") || "green";
+let saveTimeout;
+
+const userSelect = document.getElementById("user");
+if (userSelect) userSelect.value = currentUser;
+if (userSelect) {
+  userSelect.onchange = (e) => {
+    currentUser = e.target.value;
+    localStorage.setItem("user", currentUser);
+  };
+}
+
+// Schedule Functions
+const times = ["5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM","12 AM","1 AM"];
+const tbody = document.getElementById("tbody");
+
+function updateCharCount() {
+  const textarea = document.getElementById("notesTextarea");
+  const charCount = document.getElementById("charCount");
+  if (textarea && charCount) {
+    charCount.textContent = `${textarea.value.length} characters`;
+  }
+}
+
+async function saveNotesToFirebase(notesContent) {
+  try {
+    await setDoc(docRef, { data: state, notes: notesContent }, { merge: true });
+    const statusSpan = document.getElementById("notesStatus");
+    if (statusSpan) {
+      statusSpan.innerHTML = "✓ Saved";
+      setTimeout(() => { if (statusSpan.innerHTML === "✓ Saved") statusSpan.innerHTML = "Live syncing"; }, 2000);
+    }
+  } catch (error) { console.error("Error saving notes:", error); }
+}
+
+function autoSaveNotes() {
+  const textarea = document.getElementById("notesTextarea");
+  if (textarea) {
+    notes = textarea.value;
+    if (saveTimeout) clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => saveNotesToFirebase(notes), 3000);
+    updateCharCount();
+  }
+}
+
+async function clearNotes() {
+  if (confirm("Clear all notes?")) {
+    const textarea = document.getElementById("notesTextarea");
+    if (textarea) {
+      textarea.value = "";
+      notes = "";
+      updateCharCount();
+      await saveNotesToFirebase("");
+    }
+  }
+}
+
+function renderSchedule() {
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  times.forEach((time, rowIndex) => {
+    const row = document.createElement("tr");
+    const timeCell = document.createElement("td");
+    timeCell.textContent = time;
+    timeCell.style.fontWeight = "600";
+    timeCell.style.background = "rgba(0,0,0,0.3)";
+    row.appendChild(timeCell);
+    
+    for (let colIndex = 0; colIndex < 5; colIndex++) {
+      const key = `${rowIndex}-${colIndex}`;
+      const cell = document.createElement("td");
+      const cellValue = state[key];
+      
+      if (cellValue === "green") {
+        cell.classList.add("green");
+        cell.textContent = "👤";
+      } else if (cellValue === "blue") {
+        cell.classList.add("blue");
+        cell.textContent = "👤";
+      } else {
+        cell.textContent = "○";
+        cell.style.opacity = "0.5";
+      }
+      
+      cell.onclick = async () => {
+        const currentValue = state[key];
+        if (currentValue === currentUser) {
+          delete state[key];
+        } else {
+          state[key] = currentUser;
+        }
+        await setDoc(docRef, { data: state, notes: notes });
+      };
+      row.appendChild(cell);
+    }
+    tbody.appendChild(row);
+  });
+}
+
+async function clearAll() {
+  if (confirm("Reset ALL schedule slots?")) {
+    state = {};
+    await setDoc(docRef, { data: state, notes: notes });
+  }
+}
+
+onSnapshot(docRef, (docSnap) => {
+  if (docSnap.exists()) {
+    const data = docSnap.data();
+    state = data.data || {};
+    notes = data.notes || "";
+    const textarea = document.getElementById("notesTextarea");
+    if (textarea && textarea.value !== notes) {
+      textarea.value = notes;
+      updateCharCount();
+    }
+    renderSchedule();
+  } else {
+    state = {};
+    notes = "";
+    setDoc(docRef, { data: {}, notes: "" });
+  }
+});
+
+if (document.getElementById("resetBtn")) {
+  document.getElementById("resetBtn").addEventListener("click", clearAll);
+}
+if (document.getElementById("saveNotesBtn")) {
+  document.getElementById("saveNotesBtn").addEventListener("click", () => {
+    const textarea = document.getElementById("notesTextarea");
+    if (textarea) saveNotesToFirebase(textarea.value);
+  });
+}
+if (document.getElementById("clearNotesBtn")) {
+  document.getElementById("clearNotesBtn").addEventListener("click", clearNotes);
+}
+if (document.getElementById("notesTextarea")) {
+  document.getElementById("notesTextarea").addEventListener("input", autoSaveNotes);
+}
+
+// ============ FLAPPY BIRD GAME WITH YOUR FACES ============
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Load and cache face images
+const faceImages = {};
+const faceNames = ['face1', 'face2', 'face3', 'face4', 'face5', 'face6'];
+
+// Pre-load images
+function loadFaceImages() {
+  faceNames.forEach(face => {
+    const img = new Image();
+    img.src = `${face}.png`;
+    img.onerror = () => {
+      // Fallback emoji if image doesn't load
+      console.log(`Could not load ${face}.png, using fallback`);
+      faceImages[face] = null;
+    };
+    img.onload = () => {
+      faceImages[face] = img;
+    };
+  });
+}
+
+// Game variables
+let gameRunning = false;
+let score = 0;
+let personalBest = localStorage.getItem("flappyBest") || 0;
+let bird = { x: 60, y: canvas.height / 2, velocity: 0, gravity: 0.65, jump: -9, size: 28 };
+let pipes = [];
+let frame = 0;
+let pipeGap = 110;
+let pipeWidth = 55;
+let pipeSpawnRate = 70;
+let animationId = null;
+let currentSkin = localStorage.getItem("birdSkin") || "face1";
+
+// FAST MODE settings
+const FAST_MODE = {
+  pipeGap: 110,
+  pipeSpeed: 4.2,
+  gravity: 0.65,
+  spawnRate: 70,
+  jumpForce: -9
+};
+
+let pipeSpeed = FAST_MODE.pipeSpeed;
+
+// Leaderboard
+let leaderboard = [];
+
+document.getElementById("personalBest").textContent = personalBest;
+
+// Skin selector setup with images
+function setupSkinSelector() {
+  const skinOptions = document.querySelectorAll('.skin-option');
+  skinOptions.forEach(option => {
+    const skin = option.dataset.skin;
+    if (skin === currentSkin) {
+      option.classList.add('active');
+    }
+    option.addEventListener('click', () => {
+      currentSkin = skin;
+      localStorage.setItem("birdSkin", currentSkin);
+      skinOptions.forEach(opt => opt.classList.remove('active'));
+      option.classList.add('active');
+      draw(); // Redraw with new skin
+    });
+  });
+}
+
+// Draw bird with face image
+function drawBird() {
+  ctx.save();
+  ctx.translate(bird.x, bird.y);
+  ctx.rotate(Math.min(Math.max(bird.velocity * 0.05, -0.5), 0.5));
+  
+  const faceImg = faceImages[currentSkin];
+  if (faceImg && faceImg.complete && faceImg.naturalWidth > 0) {
+    // Draw the face image
+    ctx.shadowBlur = 5;
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.drawImage(faceImg, -bird.size, -bird.size, bird.size * 2, bird.size * 2);
+  } else {
+    // Fallback emoji if image not loaded
+    ctx.font = `${bird.size * 1.6}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#FFD700";
+    ctx.fillText("🐦", 0, 0);
+  }
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+function drawPipe(x, topHeight) {
+  const gradient = ctx.createLinearGradient(x, 0, x + pipeWidth, 0);
+  gradient.addColorStop(0, "#228B22");
+  gradient.addColorStop(1, "#32CD32");
+  
+  ctx.shadowBlur = 3;
+  ctx.shadowColor = "rgba(0,0,0,0.3)";
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x, 0, pipeWidth, topHeight);
+  ctx.fillStyle = "#8B4513";
+  ctx.fillRect(x - 5, topHeight - 25, pipeWidth + 10, 25);
+  
+  const bottomY = topHeight + pipeGap;
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x, bottomY, pipeWidth, canvas.height - bottomY);
+  ctx.fillStyle = "#8B4513";
+  ctx.fillRect(x - 5, bottomY, pipeWidth + 10, 25);
+  ctx.shadowBlur = 0;
+}
+
+function updateGame() {
+  if (!gameRunning) return;
+  
+  bird.velocity += FAST_MODE.gravity;
+  bird.y += bird.velocity;
+  
+  if (bird.y - bird.size <= 0 || bird.y + bird.size >= canvas.height) {
+    gameOver();
+    return;
+  }
+  
+  frame++;
+  if (frame >= FAST_MODE.spawnRate) {
+    const topHeight = Math.random() * (canvas.height - pipeGap - 100) + 50;
+    pipes.push({ x: canvas.width, topHeight: topHeight, passed: false });
+    frame = 0;
+  }
+  
+  for (let i = 0; i < pipes.length; i++) {
+    pipes[i].x -= FAST_MODE.pipeSpeed;
+    
+    if (bird.x + bird.size > pipes[i].x && bird.x - bird.size < pipes[i].x + pipeWidth) {
+      if (bird.y - bird.size <= pipes[i].topHeight || bird.y + bird.size >= pipes[i].topHeight + pipeGap) {
+        gameOver();
+        return;
+      }
+    }
+    
+    if (!pipes[i].passed && pipes[i].x + pipeWidth < bird.x) {
+      pipes[i].passed = true;
+      score++;
+      document.getElementById("currentScore").textContent = score;
+      
+      if (score > 3 && score % 2 === 0 && FAST_MODE.pipeSpeed < 6) {
+        FAST_MODE.pipeSpeed += 0.15;
+      }
+    }
+  }
+  
+  pipes = pipes.filter(pipe => pipe.x + pipeWidth > 0);
+  
+  draw();
+  animationId = requestAnimationFrame(updateGame);
+}
+
+function draw() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, "#0a2f3a");
+  gradient.addColorStop(0.5, "#1a4a5a");
+  gradient.addColorStop(1, "#2c6e7a");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  // Clouds
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.beginPath();
+  ctx.arc(70, 45, 25, 0, Math.PI * 2);
+  ctx.arc(105, 38, 28, 0, Math.PI * 2);
+  ctx.arc(140, 45, 25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(250, 70, 22, 0, Math.PI * 2);
+  ctx.arc(285, 63, 25, 0, Math.PI * 2);
+  ctx.arc(320, 70, 22, 0, Math.PI * 2);
+  ctx.fill();
+  
+  pipes.forEach(pipe => drawPipe(pipe.x, pipe.topHeight));
+  drawBird();
+  
+  ctx.fillStyle = "white";
+  ctx.font = "bold 36px Arial";
+  ctx.shadowBlur = 4;
+  ctx.shadowColor = "black";
+  ctx.fillText(score, canvas.width / 2 - 15, 55);
+  ctx.shadowBlur = 0;
+  
+  if (!gameRunning && score === 0) {
+    ctx.fillStyle = "white";
+    ctx.font = "bold 18px Arial";
+    ctx.fillText("FAST MODE", canvas.width / 2 - 55, canvas.height / 2 - 30);
+    ctx.font = "14px Arial";
+    ctx.fillText("Click or SPACE to Start", canvas.width / 2 - 85, canvas.height / 2);
+  }
+}
+
+function startGame() {
+  gameRunning = true;
+  score = 0;
+  document.getElementById("currentScore").textContent = "0";
+  bird.y = canvas.height / 2;
+  bird.velocity = 0;
+  pipes = [];
+  frame = 0;
+  FAST_MODE.pipeSpeed = 4.2;
+  
+  if (animationId) cancelAnimationFrame(animationId);
+  updateGame();
+}
+
+async function loadLeaderboard() {
+  const docSnap = await getDoc(scoresRef);
+  if (docSnap.exists()) {
+    leaderboard = docSnap.data().scores || [];
+    leaderboard.sort((a, b) => b.score - a.score);
+    updateLeaderboardDisplay();
+  } else {
+    await setDoc(scoresRef, { scores: [] });
+    leaderboard = [];
+  }
+}
+
+function updateLeaderboardDisplay() {
+  const leaderboardList = document.getElementById("leaderboardList");
+  if (!leaderboardList) return;
+  
+  if (leaderboard.length === 0) {
+    leaderboardList.innerHTML = '<div class="leaderboard-item">No scores yet. Be the first!</div>';
+    return;
+  }
+  
+  leaderboardList.innerHTML = leaderboard.slice(0, 5).map((entry, index) => {
+    const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
+    return `
+      <div class="leaderboard-item">
+        <span class="rank">${medal}</span>
+        <span class="player">${entry.name}</span>
+        <span class="highscore">${entry.score}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveScore(playerName, scoreValue) {
+  if (scoreValue === 0) return;
+  
+  leaderboard.push({ name: playerName, score: scoreValue, timestamp: Date.now() });
+  leaderboard.sort((a, b) => b.score - a.score);
+  leaderboard = leaderboard.slice(0, 10);
+  
+  await setDoc(scoresRef, { scores: leaderboard });
+  updateLeaderboardDisplay();
+}
+
+function updatePersonalBest(newScore) {
+  if (newScore > personalBest) {
+    personalBest = newScore;
+    localStorage.setItem("flappyBest", personalBest);
+    document.getElementById("personalBest").textContent = personalBest;
+    return true;
+  }
+  return false;
+}
+
+function gameOver() {
+  gameRunning = false;
+  if (animationId) cancelAnimationFrame(animationId);
+  
+  const playerName = currentUser === "green" ? "Pablo" : "Arturo";
+  const isNewBest = updatePersonalBest(score);
+  
+  if (score > 0) {
+    saveScore(playerName, score);
+  }
+  
+  draw();
+  ctx.fillStyle = "rgba(0,0,0,0.85)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "white";
+  ctx.font = "bold 26px Arial";
+  ctx.fillText("GAME OVER", canvas.width / 2 - 80, canvas.height / 2 - 50);
+  ctx.font = "18px Arial";
+  ctx.fillText(`Score: ${score}`, canvas.width / 2 - 45, canvas.height / 2);
+  if (isNewBest) {
+    ctx.fillStyle = "#FFD700";
+    ctx.font = "14px Arial";
+    ctx.fillText("NEW PERSONAL BEST! 🎉", canvas.width / 2 - 85, canvas.height / 2 + 40);
+  }
+  ctx.fillStyle = "white";
+  ctx.font = "12px Arial";
+  ctx.fillText("Click or SPACE to Play Again", canvas.width / 2 - 105, canvas.height / 2 + 80);
+}
+
+function jump() {
+  if (!gameRunning) {
+    startGame();
+  } else {
+    bird.velocity = FAST_MODE.jumpForce;
+  }
+}
+
+canvas.addEventListener("click", jump);
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    jump();
+  }
+});
+
+document.getElementById("startGameBtn").addEventListener("click", () => {
+  if (gameRunning) {
+    gameRunning = false;
+    if (animationId) cancelAnimationFrame(animationId);
+  }
+  startGame();
+});
+
+// Initialize
+loadFaceImages();
+setupSkinSelector();
+draw();
+loadLeaderboard();
+
+// Rain effects
+const rain = document.getElementById("rain");
+const DROP_COUNT = window.innerWidth < 768 ? 80 : 140;
+for (let i = 0; i < DROP_COUNT; i++) {
+  const drop = document.createElement("div");
+  drop.className = "drop";
+  drop.style.left = Math.random() * 100 + "%";
+  drop.style.animationDuration = 0.6 + Math.random() * 1.2 + "s";
+  drop.style.animationDelay = Math.random() * 5 + "s";
+  drop.style.height = 12 + Math.random() * 15 + "px";
+  drop.style.opacity = 0.3 + Math.random() * 0.5;
+  rain.appendChild(drop);
+}
+
+const lightningDiv = document.getElementById("lightning");
+function randomFlash() {
+  lightningDiv.style.opacity = "0.7";
+  setTimeout(() => { lightningDiv.style.opacity = "0"; }, 80);
+  setTimeout(randomFlash, 3000 + Math.random() * 9000);
+}
+randomFlash();
+
+renderSchedule();
+</script>
+
+</body>
+</html>
